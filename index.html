@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Shooter Boss</title>
+<style>
+body { margin:0; overflow:hidden; background:black; }
+canvas { display:block; }
+#ui { position:fixed; top:10px; left:10px; color:white; font-family:sans-serif; }
+</style>
+</head>
+<body>
+
+<div id="ui">❤️ 3 | 💯 0</div>
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const ui = document.getElementById("ui");
+
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+let player = { x: canvas.width/2, y: canvas.height-60, size:20 };
+let bullets = [];
+let enemies = [];
+let enemyBullets = [];
+
+let score = 0;
+let lives = 3;
+
+let boss = null;
+
+canvas.addEventListener("touchmove", e => {
+  player.x = e.touches[0].clientX;
+});
+
+canvas.addEventListener("touchstart", () => shoot());
+
+function shoot(){
+  bullets.push({ x: player.x, y: player.y, speed:7 });
+}
+
+setInterval(() => {
+  if(!boss){
+    enemies.push({
+      x: Math.random()*canvas.width,
+      y: 0,
+      speed: 2 + score/200
+    });
+  }
+}, 800);
+
+function spawnBoss(){
+  boss = {
+    x: canvas.width/2,
+    y: 80,
+    size: 80,
+    life: 50
+  };
+}
+
+setInterval(()=>{
+  if(score > 20 && !boss){
+    spawnBoss();
+  }
+},2000);
+
+function gameLoop(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  ctx.fillStyle="lime";
+  ctx.fillRect(player.x, player.y, 20,20);
+
+  bullets.forEach((b,i)=>{
+    b.y -= b.speed;
+    ctx.fillStyle="white";
+    ctx.fillRect(b.x,b.y,5,5);
+    if(b.y<0) bullets.splice(i,1);
+  });
+
+  enemies.forEach((e,ei)=>{
+    e.y += e.speed;
+    ctx.fillStyle="red";
+    ctx.fillRect(e.x,e.y,20,20);
+
+    bullets.forEach((b,bi)=>{
+      if(b.x<e.x+20 && b.x+5>e.x && b.y<e.y+20 && b.y+5>e.y){
+        enemies.splice(ei,1);
+        bullets.splice(bi,1);
+        score++;
+      }
+    });
+
+    if(e.y > canvas.height){
+      enemies.splice(ei,1);
+      lives--;
+    }
+  });
+
+  if(boss){
+    ctx.fillStyle="purple";
+    ctx.fillRect(boss.x, boss.y, boss.size, boss.size);
+
+    bullets.forEach((b,bi)=>{
+      if(b.x<boss.x+boss.size && b.x+5>boss.x && b.y<boss.y+boss.size && b.y+5>boss.y){
+        bullets.splice(bi,1);
+        boss.life--;
+        score++;
+      }
+    });
+
+    if(Math.random()<0.03){
+      enemyBullets.push({
+        x: boss.x + boss.size/2,
+        y: boss.y,
+        speed:5
+      });
+    }
+
+    if(boss.life <= 0){
+      boss = null;
+      score += 10;
+    }
+  }
+
+  enemyBullets.forEach((b,bi)=>{
+    b.y += b.speed;
+    ctx.fillStyle="orange";
+    ctx.fillRect(b.x,b.y,5,5);
+
+    if(b.y > canvas.height){
+      enemyBullets.splice(bi,1);
+    }
+
+    if(b.x < player.x+20 && b.x+5 > player.x && b.y < player.y+20 && b.y+5 > player.y){
+      enemyBullets.splice(bi,1);
+      lives--;
+    }
+  });
+
+  ui.innerText = `❤️ ${lives} | 💯 ${score}`;
+
+  if(lives <= 0){
+    alert("GAME OVER");
+    location.reload();
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
